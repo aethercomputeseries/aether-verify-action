@@ -1,0 +1,60 @@
+name: 'AETHER Deterministic RTL, Code AST & Batch Verification Gate'
+description: 'Automated Verilog/SystemVerilog synthesis lint, Python AST security checks, and R1CS/VCF batch verification with signed SHA-256 SLA receipts.'
+author: 'AETHER COMPUTE a series of AETHER Enterprises, LLC'
+branding:
+  icon: 'shield'
+  color: 'green'
+
+inputs:
+  api_key:
+    description: 'AETHER COMPUTE Bearer API key (ak_live_... or ak_live_sbx_...)'
+    required: true
+  workload_type:
+    description: 'Verification workload class: RTL_VERILOG_SYNTHESIS_LINT, SPECIALIST_AI_BATCH_CODE_RTL_AUDIT, ZK_MERSENNE31_R1CS_CIRCUIT, ZK_STARK_FRI_PROVER, BIOGENOMIC_VCF_CALLSET, or GEOSPATIAL_NDVI_RASTER'
+    required: false
+    default: 'SPECIALIST_AI_BATCH_CODE_RTL_AUDIT'
+  target_path:
+    description: 'File or directory path inside the repository to verify'
+    required: true
+  api_base_url:
+    description: 'AETHER COMPUTE HTTPS Gateway Base URL'
+    required: false
+    default: 'https://lrve9eb946.execute-api.us-east-1.amazonaws.com'
+  fail_on_findings:
+    description: 'Exit non-zero if inferred latches, syntax errors, unsatisfied constraints, or high-risk AST primitives are detected'
+    required: false
+    default: 'true'
+
+outputs:
+  job_id:
+    description: 'AETHER COMPUTE job identifier'
+    value: ${{ steps.verify.outputs.job_id }}
+  verdict:
+    description: 'Deterministic audit verdict (PASS or FINDINGS_DETECTED)'
+    value: ${{ steps.verify.outputs.verdict }}
+  output_sha256:
+    description: 'Verified SHA-256 digest of the downloaded JSON output report'
+    value: ${{ steps.verify.outputs.output_sha256 }}
+  receipt_sha256:
+    description: 'Cryptographic SHA-256 SLA verification receipt digest'
+    value: ${{ steps.verify.outputs.receipt_sha256 }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Run AETHER Deterministic Verification Gate
+      id: verify
+      shell: bash
+      env:
+        PYTHONDONTWRITEBYTECODE: '1'
+        AETHER_API_KEY: ${{ inputs.api_key }}
+        AETHER_WORKLOAD_TYPE: ${{ inputs.workload_type }}
+        AETHER_TARGET_PATH: ${{ inputs.target_path }}
+        AETHER_API_BASE_URL: ${{ inputs.api_base_url }}
+        AETHER_FAIL_ON_FINDINGS: ${{ inputs.fail_on_findings }}
+      run: |
+        python3 -B "${{ github.action_path }}/aether_ci_verify_cli.py" \
+          --workload-type "$AETHER_WORKLOAD_TYPE" \
+          --target-path "$AETHER_TARGET_PATH" \
+          --api-base-url "$AETHER_API_BASE_URL" \
+          --fail-on-findings "$AETHER_FAIL_ON_FINDINGS"

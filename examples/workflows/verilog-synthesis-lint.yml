@@ -1,0 +1,38 @@
+name: Verilog & SystemVerilog Synthesis Lint Gate
+
+on:
+  pull_request:
+    paths:
+      - 'rtl/**'
+      - '.github/workflows/verilog-synthesis-lint.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'rtl/**'
+
+permissions:
+  contents: read
+
+jobs:
+  rtl-synthesis-lint:
+    name: Zero-Latch RTL Synthesis & Lint Verification
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout RTL Repository
+        uses: actions/checkout@v4
+
+      - name: Execute AETHER RTL Synthesis & Zero-Latch Gate
+        id: rtl_verify
+        uses: aethercomputeseries/aether-verify-action@v1
+        with:
+          api_key: ${{ secrets.AETHER_API_KEY }}
+          workload_type: RTL_VERILOG_SYNTHESIS_LINT
+          target_path: rtl/top_pipeline.v
+          fail_on_findings: 'true'
+
+      - name: Record Cryptographic SLA Receipt Digest
+        run: |
+          echo "RTL Verification Job ID: ${{ steps.rtl_verify.outputs.job_id }}"
+          echo "RTL Verdict: ${{ steps.rtl_verify.outputs.verdict }}"
+          echo "Output SHA-256: ${{ steps.rtl_verify.outputs.output_sha256 }}"
+          echo "SLA Receipt SHA-256: ${{ steps.rtl_verify.outputs.receipt_sha256 }}"

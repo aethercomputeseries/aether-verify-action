@@ -1,0 +1,38 @@
+name: Python AST Security & Code Audit Gate
+
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - '.github/workflows/python-ast-security-audit.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+
+permissions:
+  contents: read
+
+jobs:
+  python-ast-security:
+    name: Deterministic Python AST Security Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Source Repository
+        uses: actions/checkout@v4
+
+      - name: Execute AETHER Specialist Python AST Security Gate
+        id: ast_verify
+        uses: aethercomputeseries/aether-verify-action@v1
+        with:
+          api_key: ${{ secrets.AETHER_API_KEY }}
+          workload_type: SPECIALIST_AI_BATCH_CODE_RTL_AUDIT
+          target_path: src/
+          fail_on_findings: 'true'
+
+      - name: Record Cryptographic SLA Receipt Digest
+        run: |
+          echo "AST Security Job ID: ${{ steps.ast_verify.outputs.job_id }}"
+          echo "AST Verdict: ${{ steps.ast_verify.outputs.verdict }}"
+          echo "Output SHA-256: ${{ steps.ast_verify.outputs.output_sha256 }}"
+          echo "SLA Receipt SHA-256: ${{ steps.ast_verify.outputs.receipt_sha256 }}"

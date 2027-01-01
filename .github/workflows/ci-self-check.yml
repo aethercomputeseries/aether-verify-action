@@ -1,0 +1,16 @@
+name: Validate Action Metadata & CLI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  self-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Python CLI Syntax & Help
+        run: |
+          python3 -B -m py_compile aether_ci_verify_cli.py
+          python3 -B aether_ci_verify_cli.py --help
+          test -f action.yml

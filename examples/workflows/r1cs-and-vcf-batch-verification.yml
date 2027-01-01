@@ -1,0 +1,55 @@
+name: R1CS Zero-Knowledge & Biogenomic VCF Batch Verification
+
+on:
+  pull_request:
+    paths:
+      - 'circuits/**'
+      - 'callsets/**'
+      - '.github/workflows/r1cs-and-vcf-batch-verification.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  r1cs-circuit-verify:
+    name: Mersenne-31 R1CS Constraint & Witness Verification
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Verify R1CS Arithmetic Circuit Batch
+        id: r1cs_gate
+        uses: aethercomputeseries/aether-verify-action@v1
+        with:
+          api_key: ${{ secrets.AETHER_API_KEY }}
+          workload_type: ZK_MERSENNE31_R1CS_CIRCUIT
+          target_path: circuits/rollup_batch.r1cs.json
+          fail_on_findings: 'true'
+
+      - name: Print R1CS Receipt Seal
+        run: |
+          echo "R1CS Job ID: ${{ steps.r1cs_gate.outputs.job_id }}"
+          echo "R1CS SLA Receipt SHA-256: ${{ steps.r1cs_gate.outputs.receipt_sha256 }}"
+
+  vcf-callset-verify:
+    name: Biogenomic VCFv4.2 Callset Quality Verification
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Verify Biogenomic VCF Callset Batch
+        id: vcf_gate
+        uses: aethercomputeseries/aether-verify-action@v1
+        with:
+          api_key: ${{ secrets.AETHER_API_KEY }}
+          workload_type: BIOGENOMIC_VCF_CALLSET
+          target_path: callsets/cohort_panel.vcf
+          fail_on_findings: 'true'
+
+      - name: Print VCF Receipt Seal
+        run: |
+          echo "VCF Job ID: ${{ steps.vcf_gate.outputs.job_id }}"
+          echo "VCF SLA Receipt SHA-256: ${{ steps.vcf_gate.outputs.receipt_sha256 }}"
